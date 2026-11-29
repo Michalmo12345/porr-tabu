@@ -1,0 +1,8 @@
+# binarki
+bin/
+
+# pliki obiektowe
+*.o
+
+# wyniki pomiarow
+results/*.csv
