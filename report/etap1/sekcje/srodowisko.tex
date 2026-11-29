@@ -1,0 +1,21 @@
+\section{Środowisko testowe}
+\label{sec:srodowisko}
+
+% Wszystkie pomiary w danym etapie wykonujemy na TEJ SAMEJ maszynie,
+% inaczej przyspieszenia nie sa porownywalne. Jesli wersja wymaga innej
+% maszyny (np. GPU, klaster), opisac ja osobno w jej sekcji.
+
+\begin{tabular}{ll}
+  Procesor        & Intel Core i7-11800H, 2.30\,GHz, 8 rdzeni / 16 wątków \\
+  System          & Ubuntu 26.04 LTS (WSL2, jądro 6.6) \\
+  Kompilator      & gcc 15.2.0, flagi \texttt{-std=gnu11 -O2} (+ \texttt{-fopenmp}) \\
+  Liczba wątków   & $p \in \{1, 2, 4, 8, 16\}$ \\
+  Rozmiary zadań  & Rosenbrock: $n \in \{100, 200, 300, 440\}$,
+                    Woods: $n \in \{100, 200, 300, 400\}$ \\
+  Powtórzenia     & 2 pomiary na konfigurację, do obliczeń brany czas minimalny \\
+\end{tabular}
+
+\medskip
+Największe rozmiary dobrano tak, aby obliczenia sekwencyjne trwały około 2 minut.
+Mierzony jest czas samego algorytmu (\texttt{clock\_gettime(CLOCK\_MONOTONIC)}),
+bez sprawdzania poprawności wyniku.

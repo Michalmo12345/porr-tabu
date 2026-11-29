@@ -6,3 +6,11 @@ bin/
 
 # wyniki pomiarow
 results/*.csv
+results/*.png
+
+# LaTeX (PDF generowany przez make report1 / make report2)
+report/**/*.aux
+report/**/*.log
+report/**/*.toc
+report/**/*.out
+report/**/*.pdf

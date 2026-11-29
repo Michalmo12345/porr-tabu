@@ -1,0 +1,58 @@
+\section{Zadanie}
+\label{sec:zadanie}
+
+Celem projektu jest zrównoleglenie algorytmu przeszukiwania Tabu (Tabu Search, TS)
+minimalizującego funkcje celu $f:\mathbb{R}^n \to \mathbb{R}$ oraz zbadanie przyspieszenia
+\[
+  S(n,p) = \frac{T(n,1)}{T(n,p)},
+\]
+gdzie $T(n,1)$ to czas wersji sekwencyjnej, a $T(n,p)$ -- czas wersji równoległej dla $p$
+wątków/procesów.
+
+\subsection{Funkcje testowe}
+Wybrano dwie funkcje z Dodatku do treści zadania. Obie mają minimum globalne
+$x^* = (1,\dots,1)$, $f(x^*) = 0$.
+
+\paragraph{Extended Rosenbrock} (Dodatek, funkcja 4), $n$ parzyste:
+\[
+  f(x) = \sum_{i=1}^{n/2} \left[ 100\,(x_{2i} - x_{2i-1}^2)^2 + (1 - x_{2i-1})^2 \right],
+  \qquad x^{(0)} = (-1.2,\ 1.0,\ \dots,\ -1.2,\ 1.0).
+\]
+
+\paragraph{Woods} (Dodatek, funkcja 2), $n$ podzielne przez 4:
+\begin{multline*}
+  f(x) = \sum_{i=1}^{n/4} \Big[ 100\,(x_{4i-2} - x_{4i-3}^2)^2 + (1 - x_{4i-3})^2
+         + 90\,(x_{4i} - x_{4i-1}^2)^2 + (1 - x_{4i-1})^2 \\
+         + 10\,(x_{4i-2} + x_{4i} - 2)^2 + 0.1\,(x_{4i-2} - x_{4i})^2 \Big],
+\end{multline*}
+\[
+  x^{(0)} = (-3,\ -1,\ -3,\ -1,\ \dots,\ -3,\ -1).
+\]
+
+\subsection{Algorytm Tabu Search}
+\begin{itemize}
+  \item \textbf{Sąsiedztwo} punktu $x$ składa się z $2n$ ruchów: ruch $m$ zmienia
+        współrzędną $d = \lfloor m/2 \rfloor$ o $-\delta_d$ ($m$ parzyste) lub $+\delta_d$
+        ($m$ nieparzyste), gdzie $\delta_d$ to krok tej współrzędnej.
+  \item W każdej iteracji wykonywany jest \textbf{najlepszy dopuszczalny ruch}, również
+        gdy pogarsza $f$ -- pozwala to opuszczać minima lokalne.
+  \item \textbf{Lista tabu}: po wykonaniu ruchu ruch odwrotny jest zabroniony przez
+        $7$ iteracji (kadencja). \textbf{Kryterium aspiracji}: ruch tabu jest dopuszczalny,
+        jeśli daje wartość lepszą od dotychczas najlepszej.
+  \item \textbf{Krok adaptacyjny}: $\delta_d^{(0)} = 0.1$; po udanym ruchu na współrzędnej
+        $d$ krok rośnie dwukrotnie (do $1.0$), a gdy żaden ruch nie poprawia $f$
+        (minimum lokalne dla bieżących kroków), kroki współrzędnych, których oba ruchy
+        pogarszają $f$, maleją dwukrotnie.
+  \item \textbf{Kryterium zbieżności Cauchy'ego}: każdy ruch zmienia jedną współrzędną,
+        więc $\|x^{(k+1)} - x^{(k)}\|_2 = \delta_d \le \max_d \delta_d$. Algorytm kończy
+        się, gdy $\max_d \delta_d < \varepsilon = 10^{-8}$.
+\end{itemize}
+
+Koszt jednej iteracji to $2n$ obliczeń funkcji celu, każde $O(n)$, czyli $O(n^2)$.
+Pętla po sąsiadach jest naturalnym miejscem zrównoleglenia: oceny sąsiadów są od siebie
+niezależne, a na końcu trzeba wybrać ruch o najmniejszej wartości (redukcja \emph{argmin}).
+
+\subsection{Sprawdzanie poprawności}
+Po zakończeniu obliczeń (poza pomiarem czasu) wartość $f$ w znalezionym punkcie
+obliczana jest ponownie i porównywana z wartością zwróconą przez algorytm. Jako miarę
+jakości rozwiązania podajemy normę euklidesową $\|x - x^*\|_2$ odległości od optimum.

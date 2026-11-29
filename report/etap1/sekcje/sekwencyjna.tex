@@ -1,0 +1,36 @@
+\section{Wersja sekwencyjna}
+\label{sec:seq}
+
+\textit{Autor: Imię Nazwisko}
+
+\subsection{Struktura kodu}
+Zgodnie z wymaganiem, że wszystkie wersje równoległe mają pochodzić od tej samej wersji
+sekwencyjnej, cały algorytm znajduje się we wspólnym module \texttt{common/tabu.c}:
+
+\begin{itemize}
+  \item \texttt{tabu\_run()} -- pętla główna: wybór ruchu, aktualizacja listy tabu,
+        adaptacja kroków, kryterium Cauchy'ego;
+  \item \texttt{tabu\_best\_seq()} -- sekwencyjne przeszukanie sąsiedztwa ($2n$ ruchów)
+        i wybór najlepszego dopuszczalnego ruchu.
+\end{itemize}
+
+Pętla główna przyjmuje wskaźnik na funkcję szukającą najlepszego sąsiada
+(\texttt{tabu\_best\_fn}). Wersje równoległe podmieniają \emph{wyłącznie} tę funkcję,
+dzięki czemu reszta algorytmu jest identyczna we wszystkich wersjach. Remisy
+rozstrzygane są na korzyść ruchu o mniejszym indeksie, więc każda wersja równoległa
+zwraca dokładnie ten sam punkt co sekwencyjna.
+
+\lstinputlisting[firstline=47,lastline=66,caption={Sekwencyjne przeszukanie sąsiedztwa (\texttt{common/tabu.c}).}]{../../common/tabu.c}
+
+\subsection{Wyniki}
+
+\tabelaS{tabele/seq_rosenbrock.tex}%
+  {Wersja sekwencyjna, funkcja Extended Rosenbrock.}{tab:seq-rosenbrock}
+
+\tabelaS{tabele/seq_woods.tex}%
+  {Wersja sekwencyjna, funkcja Woods.}{tab:seq-woods}
+
+We wszystkich przypadkach algorytm zakończył się na kryterium Cauchy'ego, a znaleziony
+punkt leży w odległości rzędu $10^{-5}$ od optimum $x^*$. Liczba iteracji rośnie
+w przybliżeniu liniowo z $n$, a koszt iteracji jak $O(n^2)$, więc czas obliczeń
+rośnie w przybliżeniu jak $O(n^3)$.

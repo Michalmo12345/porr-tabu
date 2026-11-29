@@ -1,0 +1,37 @@
+\section{Wersja równoległa: MPI}
+\label{sec:mpi}
+
+\textit{Autor: Imię Nazwisko}
+
+\subsection{Sposób zrównoleglenia}
+% Co jest dzielone miedzy watki/procesy i dlaczego (odwolanie do tabu_best_fn).
+% Jak wybierany jest najlepszy ruch (redukcja argmin) i jak rozstrzygane sa remisy.
+% Jak zapewniona jest zgodnosc wyniku z wersja sekwencyjna.
+
+\subsection{Implementacja}
+% Krotki opis + kluczowy fragment kodu (nie caly plik – kod jest w zalaczniku).
+% \lstinputlisting[firstline=..,lastline=..]{../../mpi/main.c}
+
+\subsection{Wyniki}
+% Ten sam zestaw n i p co w pozostalych wersjach (patrz scripts/run.sh).
+% Czas T(n,1) zawsze z wersji sekwencyjnej (results/seq.csv).
+
+\tabelaS{tabele/mpi_rosenbrock.tex}%
+  {MPI, funkcja Extended Rosenbrock: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)=S(n,p)/p$.}%
+  {tab:mpi-rosenbrock}
+
+\wykres{fig/mpi_speedup_rosenbrock.png}%
+  {MPI, funkcja Extended Rosenbrock: przyspieszenie $S(n,p)$ w funkcji liczby <watkow/procesow>.}%
+  {fig:mpi-rosenbrock}
+
+\tabelaS{tabele/mpi_woods.tex}%
+  {MPI, funkcja Woods: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)$.}%
+  {tab:mpi-woods}
+
+\wykres{fig/mpi_speedup_woods.png}%
+  {MPI, funkcja Woods: przyspieszenie $S(n,p)$ w funkcji liczby <watkow/procesow>.}%
+  {fig:mpi-woods}
+
+\subsection{Wnioski}
+% Jak przyspieszenie zalezy od n i p, gdzie sie nasyca i dlaczego
+% (narzut synchronizacji/komunikacji, liczba rdzeni fizycznych, pamiec).

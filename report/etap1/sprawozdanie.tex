@@ -1,0 +1,22 @@
+% Sprawozdanie – Etap I (termin: 8 XII 2026).
+% Kompilacja: make report1 (z katalogu glownego repozytorium).
+% Kazda osoba edytuje TYLKO swoj plik w sekcje/ – unikamy konfliktow w git.
+\documentclass[11pt,a4paper]{article}
+\input{../preamble.tex}
+
+\newcommand{\etap}{Etap I}
+
+\begin{document}
+\input{../tytul.tex}
+
+\tableofcontents
+\newpage
+
+\input{sekcje/zadanie.tex}      % opis zadania i algorytmu (wspolne)
+\input{sekcje/srodowisko.tex}   % srodowisko testowe (wspolne)
+\input{sekcje/sekwencyjna.tex}  % wersja sekwencyjna
+\input{sekcje/omp.tex}          % OpenMP
+\input{sekcje/proc.tex}         % procesy (fork + pamiec wspoldzielona)
+\input{sekcje/wnioski.tex}      % porownanie wersji i wnioski
+
+\end{document}

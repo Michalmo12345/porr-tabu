@@ -1,0 +1,45 @@
+% =====================================================================
+% SZABLON SEKCJI DLA JEDNEJ WERSJI ROWNOLEGLEJ
+% Skopiuj do report/etapN/sekcje/<wersja>.tex i zamien:
+%   <NARZEDZIE>  – np. MPI, CUDA, procesy (fork + pamiec wspoldzielona)
+%   <wersja>     – nazwa katalogu w repo: omp, proc, mpi, gpu
+% Tabele i wykresy generuje `make reportN` z results/<wersja>.csv.
+% Wzor wypelnionej sekcji: report/etap1/sekcje/omp.tex
+% =====================================================================
+\section{Wersja równoległa: <NARZEDZIE>}
+\label{sec:<wersja>}
+
+\textit{Autor: Imię Nazwisko}
+
+\subsection{Sposób zrównoleglenia}
+% Co jest dzielone miedzy watki/procesy i dlaczego (odwolanie do tabu_best_fn).
+% Jak wybierany jest najlepszy ruch (redukcja argmin) i jak rozstrzygane sa remisy.
+% Jak zapewniona jest zgodnosc wyniku z wersja sekwencyjna.
+
+\subsection{Implementacja}
+% Krotki opis + kluczowy fragment kodu (nie caly plik – kod jest w zalaczniku).
+% \lstinputlisting[firstline=..,lastline=..]{../../<wersja>/main.c}
+
+\subsection{Wyniki}
+% Ten sam zestaw n i p co w pozostalych wersjach (patrz scripts/run.sh).
+% Czas T(n,1) zawsze z wersji sekwencyjnej (results/seq.csv).
+
+\tabelaS{tabele/<wersja>_rosenbrock.tex}%
+  {<NARZEDZIE>, funkcja Extended Rosenbrock: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)=S(n,p)/p$.}%
+  {tab:<wersja>-rosenbrock}
+
+\wykres{fig/<wersja>_speedup_rosenbrock.png}%
+  {<NARZEDZIE>, funkcja Extended Rosenbrock: przyspieszenie $S(n,p)$ w funkcji liczby <watkow/procesow>.}%
+  {fig:<wersja>-rosenbrock}
+
+\tabelaS{tabele/<wersja>_woods.tex}%
+  {<NARZEDZIE>, funkcja Woods: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)$.}%
+  {tab:<wersja>-woods}
+
+\wykres{fig/<wersja>_speedup_woods.png}%
+  {<NARZEDZIE>, funkcja Woods: przyspieszenie $S(n,p)$ w funkcji liczby <watkow/procesow>.}%
+  {fig:<wersja>-woods}
+
+\subsection{Wnioski}
+% Jak przyspieszenie zalezy od n i p, gdzie sie nasyca i dlaczego
+% (narzut synchronizacji/komunikacji, liczba rdzeni fizycznych, pamiec).

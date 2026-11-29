@@ -1,0 +1,63 @@
+% Wzor wypelnionej sekcji wersji rownoleglej (szablon: report/szablon_wersji.tex).
+\section{Wersja równoległa: OpenMP}
+\label{sec:omp}
+
+\textit{Autor: Imię Nazwisko}
+
+\subsection{Sposób zrównoleglenia}
+Zrównoleglona jest pętla po $2n$ sąsiadach bieżącego punktu (\texttt{\#pragma omp for}).
+Oceny sąsiadów są niezależne, a cała praca jednej iteracji ($O(n^2)$) przypada na tę pętlę,
+więc daje się ją dobrze podzielić między wątki. Pętla główna (\texttt{tabu\_run()}),
+aktualizacja listy tabu i kroków pozostają sekwencyjne -- ich koszt to $O(n)$ na iterację.
+
+Wybór najlepszego ruchu realizuje \textbf{własna redukcja OpenMP \emph{argmin}}
+(\texttt{\#pragma omp declare reduction}) na parze (wartość, indeks ruchu). Przy równych
+wartościach wybierany jest mniejszy indeks, więc wynik nie zależy od liczby wątków ani od
+kolejności łączenia wyników częściowych i jest identyczny z wynikiem wersji sekwencyjnej
+(sprawdzane opcją \texttt{-{}-verify}).
+
+Każdy wątek ma prywatną kopię bieżącego punktu (\texttt{buf}), w której tymczasowo
+zmienia jedną współrzędną, oblicza $f$ i przywraca wartość -- nie ma więc zapisu do danych
+współdzielonych poza tablicą \texttt{worse}, w której każdy element zapisuje dokładnie
+jeden wątek. Podział iteracji: \texttt{schedule(static)} (wszystkie ruchy mają ten sam koszt).
+
+\subsection{Implementacja}
+\lstinputlisting[firstline=23,lastline=63,caption={Redukcja argmin i równoległe przeszukanie sąsiedztwa (\texttt{omp/main.c}).}]{../../omp/main.c}
+
+\subsection{Wyniki}
+
+\tabelaS{tabele/omp_rosenbrock.tex}%
+  {OpenMP, funkcja Extended Rosenbrock: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)=S(n,p)/p$.}%
+  {tab:omp-rosenbrock}
+
+\wykres{fig/omp_speedup_rosenbrock.png}%
+  {OpenMP, funkcja Extended Rosenbrock: przyspieszenie $S(n,p)$ w funkcji liczby wątków.}%
+  {fig:omp-rosenbrock}
+
+\tabelaS{tabele/omp_woods.tex}%
+  {OpenMP, funkcja Woods: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)$.}%
+  {tab:omp-woods}
+
+\wykres{fig/omp_speedup_woods.png}%
+  {OpenMP, funkcja Woods: przyspieszenie $S(n,p)$ w funkcji liczby wątków.}%
+  {fig:omp-woods}
+
+\subsection{Wnioski}
+\begin{itemize}
+  \item Najlepsze przyspieszenie uzyskano dla $p = 8$ (liczba rdzeni fizycznych) i największych
+        zadań: $S = 3.43$ dla Rosenbrocka ($n = 440$) i $S = 2.99$ dla Woodsa ($n = 400$).
+        Przyspieszenie rośnie z $n$: praca jednej iteracji rośnie jak $O(n^2)$, a narzut
+        synchronizacji jest stały.
+  \item Dla $n = 100$ zrównoleglenie praktycznie się nie opłaca ($S \le 1.4$): iteracja to tylko
+        $200$ tanich obliczeń funkcji, a algorytm wykonuje ich setki tysięcy, za każdym razem
+        uruchamiając region równoległy, barierę i redukcję.
+  \item Dla $p = 1$ wersja OpenMP jest nieco wolniejsza od sekwencyjnej ($S \approx 0.8$--$1.0$) --
+        to koszt regionu równoległego i kopii punktu w każdej iteracji.
+  \item Dla $p = 16$ (Hyper-Threading, 2 wątki na rdzeń) program jest \emph{wolniejszy} niż
+        sekwencyjny. Obliczenia są czysto zmiennoprzecinkowe, więc drugi wątek na rdzeniu nic nie
+        daje, a ponieważ wszystkie 16 procesorów logicznych jest zajętych, każde wywłaszczenie
+        wątku przez system (WSL2 na Windows) zatrzymuje pozostałe na barierze w każdej z setek
+        tysięcy iteracji.
+  \item Możliwe usprawnienie: jeden region \texttt{omp parallel} na cały algorytm (zamiast w każdej
+        iteracji) i prywatne bufory alokowane raz -- zmniejszyłoby to narzut dla małych $n$.
+\end{itemize}
