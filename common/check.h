@@ -10,8 +10,12 @@ extern "C" {
 /* Odleglosc euklidesowa od optimum (1,...,1). */
 double check_dist_to_opt(const double *x, int n);
 
+/* Maksymalna dopuszczalna odleglosc od optimum (1,...,1). */
+#define CHECK_DIST_TOL 1e-4
+
 /* Sprawdza, czy podana wartosc f zgadza sie z ponownym obliczeniem
- * i czy wynik nie jest gorszy od punktu startowego. Zwraca 1 gdy OK. */
+ * (tolerancja 1e-9 * max(1, |f|)), czy wynik nie jest gorszy od punktu
+ * startowego i czy ||x - x*|| < CHECK_DIST_TOL. Zwraca 1 gdy OK. */
 int check_result(const char *func, const double *x, int n,
                  double f_reported, double f_start);
 

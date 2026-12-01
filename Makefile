@@ -60,6 +60,8 @@ report1 report2:
 	    cp results/$${v}_speedup_*.png $(DIR)/fig/; \
 	  else echo "brak results/$$v.csv - pomijam $$v"; fi; \
 	done
+	@S=$$(for v in $(VERSIONS_$@); do [ -f results/$${v}_summary.csv ] && echo results/$${v}_summary.csv; done); \
+	  if [ -n "$$S" ]; then $(PY) scripts/compare.py $(DIR)/fig $$S && mv $(DIR)/fig/porownanie.tex $(DIR)/tabele/; fi
 	cd $(DIR) && for i in 1 2; do \
 	  pdflatex -interaction=nonstopmode -halt-on-error sprawozdanie.tex > /dev/null \
 	  || { tail -30 sprawozdanie.log; exit 1; }; done

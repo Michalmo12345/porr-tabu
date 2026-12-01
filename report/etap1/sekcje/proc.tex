@@ -1,8 +1,106 @@
 \section{Wersja równoległa: procesy (fork + pamięć współdzielona)}
 \label{sec:proc}
 
-\textit{Autor: Imię Nazwisko}
+\textit{Autor: \osobaProc}
 
-% Skopiuj tresc z report/szablon_wersji.tex (<wersja> = proc) i uzupelnij.
-% Wzor wypelnionej sekcji: sekcje/omp.tex.
-\textit{Do uzupełnienia.}
+\subsection{Sposób zrównoleglenia}
+Zrównoleglamy ten sam fragment algorytmu co w wersji OpenMP, czyli przeszukanie $2n$ ruchów
+(rozdz.~\ref{sec:koncepcja}). Resztę iteracji wykonuje proces główny w funkcji
+\texttt{tabu\_run()}.
+
+Przed startem algorytmu, poza pomiarem czasu, proces główny przydziela pamięć współdzieloną
+(\texttt{mmap} z flagami \texttt{MAP\_SHARED} i \texttt{MAP\_ANONYMOUS}) i tworzy $p-1$ procesów
+potomnych funkcją \texttt{fork()}. Procesy działają przez cały czas pracy algorytmu, bo tworzenie
+ich w każdej iteracji kosztowałoby wielokrotnie więcej niż sama iteracja. Pamięć przydzielamy przed
+\texttt{fork()}, więc wskaźniki do niej są takie same we wszystkich procesach.
+
+W pamięci współdzielonej znajdują się bieżący punkt $x$, kroki $\delta$, lista tabu, tablica
+\texttt{worse}, tablica wyników cząstkowych (wartość i indeks ruchu dla każdego procesu) oraz
+nagłówek sterujący: numer zleconej iteracji \texttt{gen}, licznik procesów, które skończyły
+(\texttt{ndone}), znacznik końca \texttt{quit} oraz $f_{cur}$ i $f_{best}$ potrzebne do
+kryterium aspiracji.
+
+Jedna iteracja przebiega następująco:
+\begin{enumerate}
+  \item Proces główny kopiuje stan iteracji do pamięci współdzielonej, zeruje \texttt{ndone}
+        i zwiększa \texttt{gen}, co jest sygnałem startu dla procesów potomnych.
+  \item Każdy proces $k \in \{0,\dots,p-1\}$ (proces główny ma numer $0$) przeszukuje przedział
+        ruchów $\left[\lfloor 2nk/p \rfloor,\ \lfloor 2n(k+1)/p \rfloor\right)$ na prywatnej kopii
+        punktu i zapisuje swoje lokalne minimum do \texttt{res[k]}.
+  \item Procesy potomne zwiększają \texttt{ndone}, a proces główny czeka, aż licznik osiągnie
+        $p-1$.
+  \item Proces główny wybiera najmniejszy z $p$ wyników cząstkowych i kopiuje tablicę
+        \texttt{worse} z pamięci współdzielonej z powrotem do \texttt{tabu\_run()}.
+\end{enumerate}
+
+Przedziały ruchów są uporządkowane rosnąco, a wewnątrz przedziału i przy łączeniu wyników
+używamy porównania ostrego. Przy równych wartościach wygrywa więc ruch o mniejszym indeksie,
+jak w pętli sekwencyjnej, i wynik jest identyczny z sekwencyjnym dla każdego $p$.
+
+Do synchronizacji służą liczniki atomowe w pamięci współdzielonej
+(\texttt{\_\_atomic\_fetch\_add} i \texttt{\_\_atomic\_load\_n} z semantyką release i acquire)
+oraz aktywne czekanie. Iteracje są krótkie (od około 10\,\textmu s dla $n=100$ do około 0.2\,ms dla
+$n=440$), a w każdej potrzebne są dwie synchronizacje. W pierwszej wersji programu używaliśmy
+semaforów POSIX, czyli usypiania i budzenia procesów przez jądro. W próbnych uruchomieniach
+była ona około 10 razy wolniejsza od wersji sekwencyjnej (nie zachowaliśmy dokładnych czasów
+z tych prób), dlatego przeszliśmy na aktywne czekanie. Proces, który czeka dłużej niż
+1000 sprawdzeń, wywołuje \texttt{sched\_yield()}, żeby oddać procesor, gdy procesów jest więcej
+niż procesorów.
+
+\subsection{Implementacja}
+\lstinputlisting[firstline=80,lastline=116,firstnumber=80,caption={Przeszukanie przedziału ruchów i pętla procesu potomnego (\texttt{proc/main.c}).}]{../../proc/main.c}
+
+\lstinputlisting[firstline=150,lastline=184,firstnumber=150,caption={Funkcja wyboru najlepszego ruchu przekazywana do \texttt{tabu\_run()} (\texttt{proc/main.c}).}]{../../proc/main.c}
+
+\clearpage
+\subsection{Wyniki}
+
+\tabelaS{tabele/proc_rosenbrock.tex}%
+  {Procesy, funkcja Extended Rosenbrock: czasy (minimalny i maksymalny z dwóch pomiarów), przyspieszenie $S(n,p)$ i efektywność $E(n,p)=S(n,p)/p$.}%
+  {tab:proc-rosenbrock}
+
+\wykres{fig/proc_speedup_rosenbrock.png}%
+  {Procesy, funkcja Extended Rosenbrock: przyspieszenie $S(n,p)$ w funkcji liczby procesów.}%
+  {fig:proc-rosenbrock}
+
+\tabelaS{tabele/proc_woods.tex}%
+  {Procesy, funkcja Woods: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)$. Wartość dla $n=400$, $p=16$ jest szacunkiem (zob.\ niżej).}%
+  {tab:proc-woods}
+
+\wykres{fig/proc_speedup_woods.png}%
+  {Procesy, funkcja Woods: przyspieszenie $S(n,p)$ w funkcji liczby procesów. Pusty znacznik: szacunek dla $n=400$, $p=16$. Dokładne wartości dla $p=16$ (bliskie zera) podaje tabela~\ref{tab:proc-woods}.}%
+  {fig:proc-woods}
+
+\FloatBarrier
+Dla Woodsa, $n=400$, $p=16$ nie mamy ważnego pomiaru: jedyny wykonany pomiar został zakłócony
+przez inny program (rozdz.~\ref{sec:srodowisko}), dlatego podajemy szacunek. Dla Woodsa,
+$n = 100$, $200$ i $300$ jedna iteracja przy $p = 16$ trwała prawie tyle samo (około 360--430\,\textmu s
+w lepszym z dwóch pomiarów). Przyjmując około 400\,\textmu s na iterację, dla $745\,853$ iteracji
+otrzymujemy około 300\,s, czyli $S \approx 0.4$. Szacunek jest bardzo niepewny: dla Rosenbrocka
+czas iteracji przy $p=16$ wzrósł dla $n=440$ do około 1.4\,ms, więc rzeczywisty czas mógł być
+nawet około 1000\,s.
+
+\FloatBarrier
+\subsection{Wnioski}
+Dla $p \le 8$ wersja procesowa przyspiesza obliczenia podobnie jak OpenMP. Najlepszy wynik to
+$S = 3.94$ dla Rosenbrocka, $n = 440$, $p = 8$, a dla Woodsa, $n = 400$, $S = 2.53$. Dla $n=100$
+przyspieszenie nie przekracza $1.93$, bo jedna iteracja trwa sekwencyjnie tylko około 10\,\textmu s.
+Zależność od $n$ i $p$ nie jest monotoniczna: dla Woodsa, $n=200$ uzyskaliśmy $S = 2.93$ przy $p=4$
+i tylko $2.63$ przy $p=8$, a przy $p=4$ wynik dla $n=200$ ($2.93$) jest lepszy niż dla $n=300$ i $400$
+($2.20$ i $2.35$). Przy rozrzucie pomiarów opisanym w rozdz.~\ref{sec:srodowisko} nie wyciągamy
+z tych różnic mocniejszych wniosków.
+
+Dla $p = 16$ wersja procesowa jest od kilku do kilkudziesięciu razy wolniejsza od sekwencyjnej
+($S$ od $0.02$ do $0.28$ w pomiarach, bez szacunku; np.\ Rosenbrock, $n=440$: 584\,s wobec 91\,s), a czasy są bardzo
+niestabilne (dla Woodsa, $n=300$: 223\,s i 567\,s). Przypuszczamy, że przy 16 procesach na
+16 procesorach logicznych proces czekający aktywnie dzieli rdzeń fizyczny z procesem, który jeszcze
+liczy, i zabiera mu zasoby rdzenia. Pętla oczekiwania nie zawiera instrukcji \texttt{pause}, która
+zwykle łagodzi ten efekt. Do tego każde wywłaszczenie jednego procesu przez system zatrzymuje
+pozostałe, a może się to zdarzyć w każdej iteracji. Nie weryfikowaliśmy tych przyczyn osobnymi
+pomiarami. W naszych pomiarach aktywne czekanie sprawdziło się tylko wtedy, gdy $p$ nie
+przekraczało liczby rdzeni fizycznych.
+
+Dla $p = 1$ czas bywa krótszy niż czas wersji sekwencyjnej ($S$ do $1.28$). Przypuszczamy, że to
+głównie skutek pomiaru w innym dniu (rozdz.~\ref{sec:srodowisko}). Podobne odchylenia (do 12\%)
+widać jednak także dla OpenMP, mierzonego tego samego dnia co wersja sekwencyjna, więc część
+różnicy to zwykły rozrzut pomiarów.

@@ -1,7 +1,48 @@
 \section{Porównanie wersji i wnioski}
 \label{sec:wnioski}
 
-% Porownanie wszystkich wersji z tego etapu dla najwiekszego n:
-% ktora skaluje sie lepiej i dlaczego (narzut tworzenia watkow/procesow,
-% synchronizacja co iteracje, liczba rdzeni fizycznych vs logicznych).
-\textit{Do uzupełnienia po zakończeniu pomiarów wszystkich wersji.}
+\tabelaS{tabele/porownanie.tex}%
+  {Porównanie wersji równoległych dla największych zadań: czas $T(n,p)$ (lepszy z dwóch pomiarów) i przyspieszenie $S(n,p)$.}%
+  {tab:porownanie}
+
+\wykres{fig/porownanie_rosenbrock.png}%
+  {Przyspieszenie OpenMP i wersji procesowej dla funkcji Extended Rosenbrock, $n=440$.}%
+  {fig:por-rosenbrock}
+
+\wykres{fig/porownanie_woods.png}%
+  {Przyspieszenie OpenMP i wersji procesowej dla funkcji Woods, $n=400$. Pusty znacznik: szacunek.}%
+  {fig:por-woods}
+
+Zrównoleglenie przeszukiwania sąsiedztwa skraca obliczenia w obu wersjach. Dla największych zadań
+i $p = 8$ obliczenia trwające sekwencyjnie 1.5--2 minuty zajmują od 23 do 47\,s, co odpowiada
+przyspieszeniu od $2.5$ do $3.9$. Obie wersje dają wynik identyczny z wersją sekwencyjną.
+
+Na ogół przyspieszenie rośnie z rozmiarem zadania, bo praca jednej iteracji rośnie jak $O(n^2)$, a liczba
+synchronizacji na iterację się nie zmienia. Dla $n = 100$ zysk jest niewielki, dla $n \ge 300$ wyraźny.
+Ograniczeniem jest to, że iteracje Tabu Search są od siebie zależne i wykonawcy muszą się
+synchronizować w każdej z setek tysięcy iteracji. Narzut na iterację rośnie jednak razem z $n$
+(rozdz.~\ref{sec:omp}), więc oprócz samej synchronizacji istotne są też koszty zależne od ilości
+pracy, takie jak niższa częstotliwość procesora przy wielu aktywnych rdzeniach i współdzielenie
+rdzeni fizycznych przez wątki.
+
+Z reguły najlepsze wyniki daje $p = 8$. Dla $p = 16$, gdy zajęte są wszystkie procesory logiczne (po dwa
+na rdzeń fizyczny), obie wersje są wolniejsze niż dla $p = 8$. Wersja procesowa z aktywnym
+czekaniem jest wtedy nawet kilkadziesiąt razy wolniejsza od sekwencyjnej. OpenMP traci mniej.
+Przypuszczamy, że pomaga tu implementacja bariery w bibliotece libgomp (GCC), która przy aktywnym
+czekaniu używa instrukcji \texttt{pause}, a po dłuższym czekaniu usypia wątek. Nie weryfikowaliśmy
+tego pomiarem.
+
+Dla największych zadań i $p \le 8$ różnice między wersjami dochodzą do około 35\% w jedną lub drugą stronę: dla
+Rosenbrocka ($n=440$, $p=4$) szybsza była wersja procesowa ($S = 3.25$ wobec $2.41$), a dla Woodsa
+($n=400$, $p=8$) OpenMP ($2.99$ wobec $2.53$). Różnice te są porównywalne z rozrzutem pomiarów,
+a wersje mierzyliśmy w różnych dniach i przy innym rozmieszczeniu wykonawców na rdzeniach
+(rozdz.~\ref{sec:srodowisko}). Nie rozstrzygamy więc, która wersja jest szybsza. Wersja OpenMP
+jest za to znacznie prostsza: podział pracy i redukcję realizuje kilka dyrektyw, a wersja
+procesowa wymaga ręcznej obsługi pamięci współdzielonej i synchronizacji.
+
+\paragraph{Możliwe usprawnienia.}
+W wersji OpenMP można uruchomić jeden region równoległy na cały algorytm i przydzielać bufory
+wątków tylko raz. Wątki warto przypiąć do różnych rdzeni fizycznych (\texttt{OMP\_PLACES=cores}).
+W wersji procesowej warto dodać do pętli oczekiwania instrukcję \texttt{pause} i przechodzić na
+usypianie, gdy $p$ przekracza liczbę rdzeni. Liczbę synchronizacji można też zmniejszyć,
+wykonując w jednej iteracji kilka niezależnych ruchów na różnych współrzędnych.

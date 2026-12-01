@@ -1,33 +1,31 @@
-% Wzor wypelnionej sekcji wersji rownoleglej (szablon: report/szablon_wersji.tex).
 \section{Wersja równoległa: OpenMP}
 \label{sec:omp}
 
-\textit{Autor: Imię Nazwisko}
+\textit{Autor: \osobaSeqOmp}
 
 \subsection{Sposób zrównoleglenia}
-Zrównoleglona jest pętla po $2n$ sąsiadach bieżącego punktu (\texttt{\#pragma omp for}).
-Oceny sąsiadów są niezależne, a cała praca jednej iteracji ($O(n^2)$) przypada na tę pętlę,
-więc daje się ją dobrze podzielić między wątki. Pętla główna (\texttt{tabu\_run()}),
-aktualizacja listy tabu i kroków pozostają sekwencyjne -- ich koszt to $O(n)$ na iterację.
+Pętlę po $2n$ ruchach (rozdz.~\ref{sec:koncepcja}) dzielimy między wątki dyrektywą
+\texttt{\#pragma omp for} z podziałem \texttt{schedule(static)}, bo ocena każdego ruchu kosztuje
+tyle samo. OpenMP nie ma wbudowanej redukcji \emph{argmin}, dlatego zdefiniowaliśmy własną
+(\texttt{\#pragma omp declare reduction}) na parze (wartość, indeks ruchu). Funkcja łącząca
+\texttt{argmin\_pick} przy równych wartościach wybiera mniejszy indeks, więc wynik nie zależy
+od tego, w jakiej kolejności OpenMP łączy wyniki częściowe wątków.
 
-Wybór najlepszego ruchu realizuje \textbf{własna redukcja OpenMP \emph{argmin}}
-(\texttt{\#pragma omp declare reduction}) na parze (wartość, indeks ruchu). Przy równych
-wartościach wybierany jest mniejszy indeks, więc wynik nie zależy od liczby wątków ani od
-kolejności łączenia wyników częściowych i jest identyczny z wynikiem wersji sekwencyjnej
-(sprawdzane opcją \texttt{-{}-verify}).
-
-Każdy wątek ma prywatną kopię bieżącego punktu (\texttt{buf}), w której tymczasowo
-zmienia jedną współrzędną, oblicza $f$ i przywraca wartość -- nie ma więc zapisu do danych
-współdzielonych poza tablicą \texttt{worse}, w której każdy element zapisuje dokładnie
-jeden wątek. Podział iteracji: \texttt{schedule(static)} (wszystkie ruchy mają ten sam koszt).
+Każdy wątek na początku regionu równoległego kopiuje bieżący punkt do prywatnego bufora
+\texttt{buf} i na nim ocenia ruchy. Jedyne zapisy do pamięci współdzielonej to elementy tablicy
+\texttt{worse}, a każdy z nich zapisuje dokładnie jeden wątek, więc nie ma wyścigów.
+Region równoległy jest uruchamiany w każdej iteracji algorytmu. Wątki nie są przy tym tworzone
+od nowa (biblioteka OpenMP utrzymuje pulę wątków), ale w każdej iteracji trzeba je wybudzić,
+każdy przydziela i kopiuje bufor, a na końcu pętli i regionu są niejawne bariery.
 
 \subsection{Implementacja}
-\lstinputlisting[firstline=23,lastline=63,caption={Redukcja argmin i równoległe przeszukanie sąsiedztwa (\texttt{omp/main.c}).}]{../../omp/main.c}
+\lstinputlisting[firstline=23,lastline=63,firstnumber=23,caption={Redukcja argmin i równoległe przeszukanie sąsiedztwa (\texttt{omp/main.c}).}]{../../omp/main.c}
 
+\clearpage
 \subsection{Wyniki}
 
 \tabelaS{tabele/omp_rosenbrock.tex}%
-  {OpenMP, funkcja Extended Rosenbrock: czasy, przyspieszenie $S(n,p)$ i efektywność $E(n,p)=S(n,p)/p$.}%
+  {OpenMP, funkcja Extended Rosenbrock: czasy (minimalny i maksymalny z dwóch pomiarów), przyspieszenie $S(n,p)$ i efektywność $E(n,p)=S(n,p)/p$.}%
   {tab:omp-rosenbrock}
 
 \wykres{fig/omp_speedup_rosenbrock.png}%
@@ -42,22 +40,33 @@ jeden wątek. Podział iteracji: \texttt{schedule(static)} (wszystkie ruchy maj�
   {OpenMP, funkcja Woods: przyspieszenie $S(n,p)$ w funkcji liczby wątków.}%
   {fig:omp-woods}
 
+\FloatBarrier
 \subsection{Wnioski}
-\begin{itemize}
-  \item Najlepsze przyspieszenie uzyskano dla $p = 8$ (liczba rdzeni fizycznych) i największych
-        zadań: $S = 3.43$ dla Rosenbrocka ($n = 440$) i $S = 2.99$ dla Woodsa ($n = 400$).
-        Przyspieszenie rośnie z $n$: praca jednej iteracji rośnie jak $O(n^2)$, a narzut
-        synchronizacji jest stały.
-  \item Dla $n = 100$ zrównoleglenie praktycznie się nie opłaca ($S \le 1.4$): iteracja to tylko
-        $200$ tanich obliczeń funkcji, a algorytm wykonuje ich setki tysięcy, za każdym razem
-        uruchamiając region równoległy, barierę i redukcję.
-  \item Dla $p = 1$ wersja OpenMP jest nieco wolniejsza od sekwencyjnej ($S \approx 0.8$--$1.0$) --
-        to koszt regionu równoległego i kopii punktu w każdej iteracji.
-  \item Dla $p = 16$ (Hyper-Threading, 2 wątki na rdzeń) program jest \emph{wolniejszy} niż
-        sekwencyjny. Obliczenia są czysto zmiennoprzecinkowe, więc drugi wątek na rdzeniu nic nie
-        daje, a ponieważ wszystkie 16 procesorów logicznych jest zajętych, każde wywłaszczenie
-        wątku przez system (WSL2 na Windows) zatrzymuje pozostałe na barierze w każdej z setek
-        tysięcy iteracji.
-  \item Możliwe usprawnienie: jeden region \texttt{omp parallel} na cały algorytm (zamiast w każdej
-        iteracji) i prywatne bufory alokowane raz -- zmniejszyłoby to narzut dla małych $n$.
-\end{itemize}
+Najlepsze przyspieszenie uzyskaliśmy dla $p = 8$ i największych zadań: $S = 3.43$ dla Rosenbrocka
+($n = 440$) i $S = 2.99$ dla Woodsa ($n = 400$). Dla $p = 8$ przyspieszenie rośnie ze wzrostem $n$, bo rośnie
+praca przypadająca na jedną synchronizację. Dla $n = 100$ iteracja trwa sekwencyjnie około
+10\,\textmu s, a iteracji jest około $1.5\cdot10^5$, więc zysk jest niewielki ($S \le 1.35$).
+
+Dla $p = 1$ otrzymaliśmy $S$ od $0.81$ do $1.12$. Różnice względem wersji sekwencyjnej są tego
+samego rzędu co rozrzut pomiarów. Jedynie dla Woodsa, $n = 100$ ($S = 0.81$, oba pomiary OpenMP
+wolniejsze od obu pomiarów sekwencyjnych) wyraźnie widać koszt uruchamiania regionu równoległego
+w każdej iteracji. Dla Rosenbrocka, $n = 100$ różnica mieści się w rozrzucie (czasy sekwencyjne
+1.38 i 1.83\,s).
+
+Efektywność dla $p = 8$ nie przekracza $0.43$. Gdyby ograniczał ją tylko stały koszt
+synchronizacji, narzut na iterację, liczony jako $\bigl(T(n,8) - T(n,1)/8\bigr)$ podzielone przez
+liczbę iteracji, nie zależałby od $n$. Tymczasem rośnie on od około 6\,\textmu s dla $n=100$ do
+około 35\,\textmu s dla $n=440$. Dla $n=100$ stanowi to 60--75\% czasu sekwencyjnej iteracji,
+a dla największych $n$ 17--21\%. Wyniki dobrze opisuje model: stały narzut około 4--6\,\textmu s
+na iterację plus około 15\% czasu pracy. Przypuszczamy, że tę drugą część, proporcjonalną do pracy,
+powodują dwa czynniki: przy $p=8$ wątki zajmowały
+tylko cztery rdzenie fizyczne po dwa wątki (rozdz.~\ref{sec:srodowisko}), a przy wielu aktywnych
+rdzeniach procesor laptopa pracuje z niższą częstotliwością niż przy jednym. Nie mierzyliśmy
+częstotliwości ani nie powtórzyliśmy pomiarów z innym przypięciem wątków, więc jest to hipoteza.
+
+Dla $p = 16$ przyspieszenie gwałtownie spada. Dla $n \le 300$ program jest wolniejszy od
+sekwencyjnego ($S$ od $0.21$ do $0.98$), a dla największych zadań $S = 1.29$ (Rosenbrock) i
+$S = 0.76$ (Woods), wobec $3.43$ i $2.99$ dla $p = 8$. Przy 16 wątkach zajęte są wszystkie
+procesory logiczne. Najprawdopodobniej każde chwilowe wywłaszczenie jednego wątku przez system
+(WSL2 i Windows w tle) zatrzymuje pozostałe na barierze, a dzieje się to w każdej z setek tysięcy
+iteracji. Za tą interpretacją przemawia też duży rozrzut czasów dla $p = 16$ (do 64\%).

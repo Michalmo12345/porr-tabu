@@ -1,17 +1,20 @@
 \section{Zadanie}
 \label{sec:zadanie}
 
-Celem projektu jest zrównoleglenie algorytmu przeszukiwania Tabu (Tabu Search, TS)
-minimalizującego funkcje celu $f:\mathbb{R}^n \to \mathbb{R}$ oraz zbadanie przyspieszenia
+Celem projektu jest zrównoleglenie algorytmu przeszukiwania Tabu (Tabu Search, TS),
+który minimalizuje funkcję celu $f:\mathbb{R}^n \to \mathbb{R}$, oraz zbadanie przyspieszenia
 \[
   S(n,p) = \frac{T(n,1)}{T(n,p)},
 \]
-gdzie $T(n,1)$ to czas wersji sekwencyjnej, a $T(n,p)$ -- czas wersji równoległej dla $p$
-wątków/procesów.
+gdzie $T(n,1)$ to czas wersji sekwencyjnej, a $T(n,p)$ to czas wersji równoległej dla $p$
+wątków lub procesów. W całym sprawozdaniu wątki i procesy nazywamy wspólnie
+\emph{wykonawcami}. Kod napisaliśmy w języku C (C11), proceduralnie, bez obiektów.
 
 \subsection{Funkcje testowe}
-Wybrano dwie funkcje z Dodatku do treści zadania. Obie mają minimum globalne
-$x^* = (1,\dots,1)$, $f(x^*) = 0$.
+Wybraliśmy dwie funkcje z Dodatku do treści zadania. Obie mają minimum globalne
+\[
+  x^* = (1,\dots,1), \qquad f(x^*) = 0 .
+\]
 
 \paragraph{Extended Rosenbrock} (Dodatek, funkcja 4), $n$ parzyste:
 \[
@@ -30,29 +33,112 @@ $x^* = (1,\dots,1)$, $f(x^*) = 0$.
 \]
 
 \subsection{Algorytm Tabu Search}
-\begin{itemize}
-  \item \textbf{Sąsiedztwo} punktu $x$ składa się z $2n$ ruchów: ruch $m$ zmienia
-        współrzędną $d = \lfloor m/2 \rfloor$ o $-\delta_d$ ($m$ parzyste) lub $+\delta_d$
-        ($m$ nieparzyste), gdzie $\delta_d$ to krok tej współrzędnej.
-  \item W każdej iteracji wykonywany jest \textbf{najlepszy dopuszczalny ruch}, również
-        gdy pogarsza $f$ -- pozwala to opuszczać minima lokalne.
-  \item \textbf{Lista tabu}: po wykonaniu ruchu ruch odwrotny jest zabroniony przez
-        $7$ iteracji (kadencja). \textbf{Kryterium aspiracji}: ruch tabu jest dopuszczalny,
-        jeśli daje wartość lepszą od dotychczas najlepszej.
-  \item \textbf{Krok adaptacyjny}: $\delta_d^{(0)} = 0.1$; po udanym ruchu na współrzędnej
-        $d$ krok rośnie dwukrotnie (do $1.0$), a gdy żaden ruch nie poprawia $f$
-        (minimum lokalne dla bieżących kroków), kroki współrzędnych, których oba ruchy
-        pogarszają $f$, maleją dwukrotnie.
-  \item \textbf{Kryterium zbieżności Cauchy'ego}: każdy ruch zmienia jedną współrzędną,
-        więc $\|x^{(k+1)} - x^{(k)}\|_2 = \delta_d \le \max_d \delta_d$. Algorytm kończy
-        się, gdy $\max_d \delta_d < \varepsilon = 10^{-8}$.
-\end{itemize}
+Sąsiedztwo punktu $x$ składa się z $2n$ ruchów. Ruch $m$ zmienia współrzędną
+$d = \lfloor m/2 \rfloor$ o $-\delta_d$ (dla parzystego $m$) albo o $+\delta_d$ (dla nieparzystego),
+gdzie $\delta_d$ jest krokiem tej współrzędnej. Punkt po wykonaniu ruchu oznaczamy $x \oplus m$.
 
-Koszt jednej iteracji to $2n$ obliczeń funkcji celu, każde $O(n)$, czyli $O(n^2)$.
-Pętla po sąsiadach jest naturalnym miejscem zrównoleglenia: oceny sąsiadów są od siebie
-niezależne, a na końcu trzeba wybrać ruch o najmniejszej wartości (redukcja \emph{argmin}).
+W każdej iteracji wykonujemy najlepszy dopuszczalny ruch, także wtedy, gdy pogarsza on $f$,
+bo tylko w ten sposób algorytm może opuścić minimum lokalne. Po wykonaniu ruchu ruch do niego
+odwrotny jest zabroniony (tabu) przez 7 iteracji. Ruch tabu jest jednak dopuszczalny, jeśli daje
+wartość lepszą od najlepszej dotąd znalezionej (kryterium aspiracji).
+
+Każda współrzędna ma własny krok, początkowo $\delta_d = 0.1$. Gdy wykonany ruch na
+współrzędnej $d$ poprawił $f$, jej krok podwajamy (najwyżej do $1$). Gdy najlepszy dopuszczalny
+ruch nie poprawia $f$, czyli punkt jest minimum lokalnym dla bieżących kroków, zmniejszamy
+dwukrotnie kroki tych współrzędnych, dla których oba ruchy pogarszają $f$. Kroki zmniejszamy
+przed wykonaniem ruchu. Jeśli zmniejszony zostaje krok wybranej współrzędnej, ruch wykonujemy już
+z nowym, mniejszym krokiem, a $f_{cur}$ przyjmuje wartość $v^*$ policzoną dla starego kroku.
+Wartość $f_{cur}$ jest wtedy tylko przybliżeniem $f(x)$. Nie wpływa to na $x_{best}$ i $f_{best}$
+(w minimum lokalnym $v^* \ge f_{cur} \ge f_{best}$, więc najlepszy punkt się nie zmienia), które
+na końcu sprawdzamy niezależnie (rozdz.~\ref{sec:poprawnosc}). Parametry (kadencja 7, $\delta^{(0)}=0.1$,
+$\delta_{\max}=1$) dobraliśmy doświadczalnie tak, aby algorytm zbiegał do optimum dla obu funkcji
+i wszystkich badanych $n$.
+
+\paragraph{Kryterium zbieżności Cauchy'ego.}
+Każdy ruch zmienia tylko jedną współrzędną, więc
+\[
+  \|x^{(k+1)} - x^{(k)}\|_2 = \delta_{d^*} \le \max_d \delta_d ,
+\]
+gdzie $d^*$ to współrzędna zmieniona w iteracji $k$ (różnica wynosi $0$, gdy żaden ruch nie jest
+dopuszczalny). Sama różnica dwóch kolejnych przybliżeń może być mała tylko dlatego, że
+w danej iteracji wybrano współrzędną o małym kroku, podczas gdy inne kroki są wciąż duże.
+Dlatego warunek stopu stawiamy na ograniczeniu górnym: algorytm kończy się, gdy
+$\max_d \delta_d < \varepsilon = 10^{-8}$. Jest to silniejsza wersja kryterium Cauchy'ego,
+bo ogranicza (z dokładnością do czynnika 2, bo $\Delta$ liczymy przed ewentualnym podwojeniem
+kroku w tej samej iteracji) normę każdego możliwego kolejnego kroku.
+
+Pełny algorytm przedstawia listing~\ref{lst:ts}. Zapis $[\,\cdot\,]$ oznacza $1$, gdy warunek
+jest prawdziwy, i $0$ w przeciwnym razie.
+
+\begin{lstlisting}[style=pseudo,caption={Tabu Search, wersja sekwencyjna.},label=lst:ts]
+$x \leftarrow x^{(0)}$,  $f_{cur} \leftarrow f(x)$,  $x_{best} \leftarrow x$,  $f_{best} \leftarrow f_{cur}$
+$\delta_d \leftarrow 0.1$,  $T_m \leftarrow 0$  dla każdego $d$, $m$          // kroki, lista tabu
+dla $k = 0, 1, 2, \dots$ wykonaj
+    // przeszukanie sąsiedztwa, koszt O($n^2$), część zrównoleglana
+    $m^* \leftarrow -1$,  $v^* \leftarrow +\infty$
+    dla $m = 0, \dots, 2n-1$ wykonaj
+        $v_m \leftarrow f(x \oplus m)$
+        $w_m \leftarrow [\, v_m \ge f_{cur} \,]$                       // ruch nie poprawia $f$
+        jeśli ($k \ge T_m$ lub $v_m < f_{best}$) i $v_m < v^*$ to  $m^* \leftarrow m$,  $v^* \leftarrow v_m$
+    // aktualizacja, koszt O($n$), część sekwencyjna
+    jeśli $m^* = -1$ lub $v^* \ge f_{cur}$ to                      // minimum lokalne
+        dla każdego $d$:  jeśli $w_{2d}$ i $w_{2d+1}$ to $\delta_d \leftarrow \delta_d / 2$
+    $\Delta \leftarrow \max_d \delta_d$
+    jeśli $m^* \ne -1$ to
+        $d^* \leftarrow \lfloor m^*/2 \rfloor$,  $x \leftarrow x \oplus m^*$,  $T_{\overline{m^*}} \leftarrow k + 1 + 7$   // ruch odwrotny $\overline{m^*}$ tabu
+        jeśli $v^* < f_{cur}$ to $\delta_{d^*} \leftarrow \min(2\delta_{d^*},\ 1)$
+        $f_{cur} \leftarrow v^*$
+        jeśli $v^* < f_{best}$ to $x_{best} \leftarrow x$,  $f_{best} \leftarrow v^*$
+    jeśli $\Delta < \varepsilon$ to przerwij                       // kryterium Cauchy'ego
+zwróć $x_{best}$
+\end{lstlisting}
 
 \subsection{Sprawdzanie poprawności}
-Po zakończeniu obliczeń (poza pomiarem czasu) wartość $f$ w znalezionym punkcie
-obliczana jest ponownie i porównywana z wartością zwróconą przez algorytm. Jako miarę
-jakości rozwiązania podajemy normę euklidesową $\|x - x^*\|_2$ odległości od optimum.
+\label{sec:poprawnosc}
+Po zakończeniu obliczeń, już poza pomiarem czasu, obliczamy ponownie $f(x_{best})$ i porównujemy
+z wartością zwróconą przez algorytm (z tolerancją $10^{-9}\cdot\max(1,|f|)$). Optimum $x^*$ jest znane,
+więc jako normę residuum podajemy normę euklidesową $\|x_{best} - x^*\|_2$. Wynik uznajemy za
+poprawny, gdy obie wartości $f$ się zgadzają, $f(x_{best}) \le f(x^{(0)})$
+i $\|x_{best} - x^*\|_2 < 10^{-4}$. We wszystkich
+naszych uruchomieniach norma wynosiła od $5.2\cdot10^{-6}$ do $2.2\cdot10^{-5}$, przy
+$f(x_{best})$ rzędu $10^{-11}$--$10^{-10}$. Większa norma niż $\varepsilon$ wynika z tego,
+że obie funkcje mają w pobliżu optimum bardzo płaską, wydłużoną dolinę.
+
+Wersje równoległe uruchomione z opcją \texttt{-{}-verify} wykonują dodatkowo wersję sekwencyjną
+i sprawdzają, czy liczba iteracji i znaleziony punkt są identyczne (porównanie bitowe).
+Sprawdziliśmy to osobnymi uruchomieniami dla $n = 100$: wersję OpenMP dla Rosenbrocka przy
+$p \in \{2, 4, 8, 16\}$ i dla Woodsa przy $p \in \{2, 8\}$, a wersję procesową dla Rosenbrocka przy
+$p \in \{1, 2, 3, 4, 8, 16\}$ i dla Woodsa przy $p = 8$. Wszystkie porównania dały wynik zgodny. W samych pomiarach czasu
+liczba iteracji i $f(x_{best})$ były identyczne z wersją sekwencyjną we wszystkich
+uruchomieniach.
+
+\section{Koncepcja zrównoleglenia}
+\label{sec:koncepcja}
+
+Funkcję celu traktujemy jak czarną skrzynkę, tak jak w ogólnej implementacji Tabu Search,
+więc każdą ocenę ruchu liczymy od nowa, bez wykorzystania struktury funkcji.
+Jedna iteracja to $2n$ obliczeń funkcji celu, każde kosztuje $O(n)$, czyli łącznie $O(n^2)$
+(linie 5--9 listingu~\ref{lst:ts}). Pozostała część iteracji, czyli adaptacja kroków, lista tabu
+i wykonanie ruchu, kosztuje $O(n)$. Oceny sąsiadów są od siebie niezależne, bo każda dotyczy
+innego punktu $x \oplus m$. Pętlę po ruchach dzielimy więc między $p$ wykonawców: każdy ocenia
+około $2n/p$ ruchów i wyznacza swoje lokalne minimum, a potem wyniki łączymy operacją
+\emph{argmin}, czyli wybieramy najmniejszą wartość razem z indeksem ruchu.
+
+Samych iteracji nie da się wykonywać równolegle. Iteracja $k+1$ startuje z punktu wybranego
+w iteracji $k$ i korzysta z listy tabu i kroków po jej aktualizacji. Wykonawcy muszą się więc
+synchronizować w każdej iteracji: przy starcie przeszukiwania i przy zbieraniu wyników.
+Liczba synchronizacji na iterację jest stała, a iteracji jest od $1.45\cdot 10^5$ do
+$7.5 \cdot 10^5$.
+
+Wartości $f$ dla różnych ruchów często są równe, bo zmienne tworzą identyczne pary lub czwórki,
+które startują z tych samych wartości. Gdyby przy remisie wygrywał ruch wykonawcy, który
+skończy pierwszy, przebieg algorytmu zależałby od $p$ i od przypadkowego przeplotu, a liczba
+iteracji, a więc i czas, byłaby inna w każdym uruchomieniu. Dlatego we wszystkich wersjach przy
+remisie wybieramy ruch o mniejszym indeksie, tak jak w pętli sekwencyjnej. Każda wersja
+równoległa wykonuje wtedy dokładnie te same obliczenia co sekwencyjna i czasy można
+bezpośrednio porównywać.
+
+Zgodnie z wymaganiem, aby wszystkie wersje pochodziły od tej samej wersji sekwencyjnej,
+pętla główna algorytmu (funkcja \texttt{tabu\_run()}) jest jedna i wspólna. Przyjmuje ona
+wskaźnik na funkcję wyszukującą najlepszy ruch. Wersje sekwencyjna, OpenMP i procesowa różnią
+się wyłącznie tą funkcją.

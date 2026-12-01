@@ -33,49 +33,72 @@ def main():
     for func, rs in sorted(rows.items()):
         rs.sort(key=lambda r: (int(r["n"]), int(r["threads"])))
         lines = [
-            r"\begin{tabular}{rrrrrr}",
+            r"\begin{tabular}{rrrrrrr}",
             r"\toprule",
-            r"$n$ & $p$ & $T(n,1)$ [s] & $T(n,p)$ [s] & $S(n,p)$ & $E(n,p)$ \\",
+            r"$n$ & $T(n,1)$ [s] & $p$ & \multicolumn{2}{c}{$T(n,p)$ [s]} & $S(n,p)$ & $E(n,p)$ \\",
+            r" & & & min. & maks. & & \\",
             r"\midrule",
         ]
         prev_n = None
+        any_est = False
         for r in rs:
             n = r["n"]
             if prev_n is not None and n != prev_n:
                 lines.append(r"\midrule")
             first = n != prev_n
+            est = r.get("szac") == "1"
+            any_est |= est
+            mark = r"$^{*}$" if est else ""
+            tmax = "--" if est else f"{float(r['T_par_max_s']):.2f}"
+            n_cell = n if first else ""
+            t1_cell = f"{float(r['T_seq_s']):.2f}" if first else ""
             lines.append(
-                f"{n if first else ''} & {r['threads']} & "
-                f"{float(r['T_seq_s']):.2f} & {float(r['T_par_s']):.2f} & "
-                f"{float(r['speedup']):.2f} & {float(r['efficiency']):.2f} \\\\"
+                f"{n_cell} & {t1_cell} & {r['threads']} & "
+                f"{float(r['T_par_s']):.2f}{mark} & {tmax} & "
+                f"{float(r['speedup']):.2f}{mark} & {fmt_e(float(r['efficiency']))}{mark} \\\\"
             )
             prev_n = n
-        lines += [r"\bottomrule", r"\end{tabular}", ""]
+        lines += [r"\bottomrule", r"\end{tabular}"]
+        if any_est:
+            lines.append(r"\\[2pt]{\footnotesize $^{*}$ szacunek, nie pomiar -- zob. opis w tekście}")
+        lines.append("")
         dst = out_dir / f"{version}_{func}.tex"
         dst.write_text("\n".join(lines))
         print(dst)
 
 
+def fmt_e(e):
+    return f"{e:.3f}" if e < 0.01 else f"{e:.2f}"
+
+
+def sci(v):
+    m, e = f"{v:.2e}".split("e")
+    return rf"${m}\cdot10^{{{int(e)}}}$"
+
+
 def seq_tables(src, out_dir):
     best = {}
+    tmax = {}
     with src.open() as fh:
         for r in csv.DictReader(fh):
             key = (r["func"], int(r["n"]))
+            tmax[key] = max(tmax.get(key, 0.0), float(r["time_s"]))
             if key not in best or float(r["time_s"]) < float(best[key]["time_s"]):
                 best[key] = r
     for func in sorted({k[0] for k in best}):
         lines = [
-            r"\begin{tabular}{rrrrrc}",
+            r"\begin{tabular}{rrrrrrc}",
             r"\toprule",
-            r"$n$ & iteracje & $T(n,1)$ [s] & $f(x)$ & $\|x - x^*\|_2$ & zbieżność \\",
+            r"$n$ & iteracje & \multicolumn{2}{c}{$T(n,1)$ [s]} & $f(x_{best})$ & $\|x_{best} - x^*\|_2$ & zbieżność \\",
+            r" & & min. & maks. & & & \\",
             r"\midrule",
         ]
         for (fn, n), r in sorted(best.items()):
             if fn != func:
                 continue
             lines.append(
-                f"{n} & {int(r['iters'])} & {float(r['time_s']):.2f} & "
-                f"{float(r['f_best']):.2e} & {float(r['dist_opt']):.2e} & "
+                f"{n} & {int(r['iters'])} & {float(r['time_s']):.2f} & {tmax[(fn, n)]:.2f} & "
+                f"{sci(float(r['f_best']))} & {sci(float(r['dist_opt']))} & "
                 f"{'tak' if r['converged'] == '1' else 'nie'} \\\\"
             )
         lines += [r"\bottomrule", r"\end{tabular}", ""]

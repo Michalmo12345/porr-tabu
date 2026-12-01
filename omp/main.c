@@ -98,7 +98,8 @@ int main(int argc, char **argv)
         double *xs = malloc(sizeof(double) * n);
         tabu_start_point(fname, xs, n);
         tabu_result rs = tabu_run(f, &p, xs, tabu_best_seq);
-        int same = rs.f_best == r.f_best && memcmp(xs, x, sizeof(double) * n) == 0;
+        int same = rs.f_best == r.f_best && rs.iters == r.iters
+                   && memcmp(xs, x, sizeof(double) * n) == 0;
         fprintf(stderr, "verify: seq f=%.12g omp f=%.12g -> %s\n",
                 rs.f_best, r.f_best, same ? "ZGODNE" : "ROZNE");
         ok = ok && same;

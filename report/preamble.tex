@@ -14,8 +14,12 @@
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage[hidelinks]{hyperref}
+\usepackage{multirow}
+\usepackage[section]{placeins}
 
 \captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{2em}
+\AtBeginDocument{\renewcommand{\tablename}{Tabela}\renewcommand{\lstlistingname}{Listing}}
 
 \lstset{
   language=C,
@@ -31,32 +35,46 @@
            {–}{{--}}1
 }
 
+% Pseudokod: \begin{lstlisting}[style=pseudo] ... \end{lstlisting}, matematyka w $...$
+\lstdefinestyle{pseudo}{
+  language={}, basicstyle=\small\rmfamily, mathescape=true,
+  keywordstyle=\bfseries, numbers=left, numberstyle=\tiny\color{gray},
+  literate={ą}{{\k{a}}}1 {ę}{{\k{e}}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ł}{{\l{}}}1
+           {ż}{{\.z}}1 {ź}{{\'z}}1 {ć}{{\'c}}1 {ń}{{\'n}}1 {Ż}{{\.Z}}1 {Ś}{{\'S}}1
+           {←}{{$\leftarrow$}}1 {—}{{---}}1 {–}{{--}}1
+}
+
 % --- Dane projektu (wspolne) ---
 \newcommand{\przedmiot}{PORR -- Programowanie równoległe i rozproszone}
 \newcommand{\prowadzacy}{Andrzej Karbowski}
 \newcommand{\temat}{Zadanie 15. Optymalizacja globalna: algorytm przeszukiwania Tabu (Tabu Search)}
 \newcommand{\semestr}{semestr zimowy 2026/2027}
 
-% Sklad zespolu – uzupelnic RAZ tutaj; wersja = narzedzie, za ktore odpowiada osoba.
+% Sklad zespolu – uzupelnic RAZ tutaj (uzywane na stronie tytulowej i w sekcjach).
+\newcommand{\osobaSeqOmp}{Adam Sokołowski}
+\newcommand{\osobaProc}{Antoni Kowalski}
+\newcommand{\osobaMpi}{Wojciech Przybylski}
+\newcommand{\osobaGpu}{Michał Mokrzycki}
+
 \newcommand{\zespol}{%
-  \begin{tabular}{ll}
-    Imię Nazwisko (nr albumu) & wersja sekwencyjna, OpenMP \\
-    Imię Nazwisko (nr albumu) & procesy (fork + pamięć współdzielona) \\
-    Imię Nazwisko (nr albumu) & MPI \\
-    Imię Nazwisko (nr albumu) & GPU (CUDA) \\
+  \begin{tabular}{l}
+    \osobaSeqOmp \\
+    \osobaProc \\
+    \osobaGpu \\
+    \osobaMpi \\
   \end{tabular}}
 
 % Wykres przyspieszenia: \wykres{plik.png}{podpis}{etykieta}
 \newcommand{\wykres}[3]{%
-  \begin{figure}[H]\centering
-    \IfFileExists{#1}{\includegraphics[width=0.8\textwidth]{#1}}%
+  \begin{figure}[htbp]\centering
+    \IfFileExists{#1}{\includegraphics[width=0.72\textwidth]{#1}}%
       {\fbox{\parbox{0.6\textwidth}{\centering brak danych: \texttt{\detokenize{#1}}}}}
     \caption{#2}\label{#3}
   \end{figure}}
 
 % Tabela przyspieszen generowana przez scripts/table.py: \tabelaS{plik.tex}{podpis}{etykieta}
 \newcommand{\tabelaS}[3]{%
-  \begin{table}[H]\centering\small
+  \begin{table}[htbp]\centering\small
     \caption{#2}\label{#3}
     \IfFileExists{#1}{\input{#1}}%
       {\fbox{brak danych: \texttt{\detokenize{#1}}}}

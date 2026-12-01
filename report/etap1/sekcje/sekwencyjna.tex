@@ -1,26 +1,29 @@
 \section{Wersja sekwencyjna}
 \label{sec:seq}
 
-\textit{Autor: Imię Nazwisko}
+\textit{Autor: \osobaSeqOmp}
 
 \subsection{Struktura kodu}
-Zgodnie z wymaganiem, że wszystkie wersje równoległe mają pochodzić od tej samej wersji
-sekwencyjnej, cały algorytm znajduje się we wspólnym module \texttt{common/tabu.c}:
+Cały algorytm znajduje się we wspólnym module \texttt{common/tabu.c}. Funkcja
+\texttt{tabu\_run()} realizuje pętlę główną (wybór ruchu, lista tabu, adaptacja kroków,
+kryterium Cauchy'ego), a \texttt{tabu\_best\_seq()} przeszukuje sekwencyjnie $2n$ ruchów
+i zwraca najlepszy dopuszczalny. Wersje równoległe dostarczają zamiast niej własną funkcję
+o tej samej sygnaturze (rozdz.~\ref{sec:koncepcja}).
 
-\begin{itemize}
-  \item \texttt{tabu\_run()} -- pętla główna: wybór ruchu, aktualizacja listy tabu,
-        adaptacja kroków, kryterium Cauchy'ego;
-  \item \texttt{tabu\_best\_seq()} -- sekwencyjne przeszukanie sąsiedztwa ($2n$ ruchów)
-        i wybór najlepszego dopuszczalnego ruchu.
-\end{itemize}
+\lstinputlisting[firstline=48,lastline=66,firstnumber=48,caption={Sekwencyjne przeszukanie sąsiedztwa (\texttt{common/tabu.c}).}]{../../common/tabu.c}
 
-Pętla główna przyjmuje wskaźnik na funkcję szukającą najlepszego sąsiada
-(\texttt{tabu\_best\_fn}). Wersje równoległe podmieniają \emph{wyłącznie} tę funkcję,
-dzięki czemu reszta algorytmu jest identyczna we wszystkich wersjach. Remisy
-rozstrzygane są na korzyść ruchu o mniejszym indeksie, więc każda wersja równoległa
-zwraca dokładnie ten sam punkt co sekwencyjna.
+Funkcja \texttt{tabu\_eval\_move()} oblicza $f(x \oplus m)$: zmienia jedną współrzędną kopii
+punktu, liczy $f$ i przywraca poprzednią wartość, a przy okazji zapisuje $w_m$ do tablicy
+\texttt{worse}. Funkcja \texttt{tabu\_admissible()} sprawdza warunek z linii 9 listingu~\ref{lst:ts}
+(lista tabu i kryterium aspiracji). Obie funkcje są wspólne dla wszystkich wersji.
 
-\lstinputlisting[firstline=47,lastline=66,caption={Sekwencyjne przeszukanie sąsiedztwa (\texttt{common/tabu.c}).}]{../../common/tabu.c}
+Wspólną dla wszystkich wersji pętlę główną przedstawia listing~\ref{lst:tabu-run}. Odpowiada ona
+liniom 3--20 pseudokodu (linie 5--9 wykonuje funkcja \texttt{best}); parametr \texttt{best} to funkcja przeszukująca sąsiedztwo
+(sekwencyjna, OpenMP albo procesowa).
+
+\lstinputlisting[firstline=68,lastline=124,firstnumber=68,label=lst:tabu-run,caption={Pętla główna wspólna dla wszystkich wersji (\texttt{common/tabu.c}).}]{../../common/tabu.c}
+
+\FloatBarrier
 
 \subsection{Wyniki}
 
@@ -30,7 +33,9 @@ zwraca dokładnie ten sam punkt co sekwencyjna.
 \tabelaS{tabele/seq_woods.tex}%
   {Wersja sekwencyjna, funkcja Woods.}{tab:seq-woods}
 
-We wszystkich przypadkach algorytm zakończył się na kryterium Cauchy'ego, a znaleziony
-punkt leży w odległości rzędu $10^{-5}$ od optimum $x^*$. Liczba iteracji rośnie
-w przybliżeniu liniowo z $n$, a koszt iteracji jak $O(n^2)$, więc czas obliczeń
-rośnie w przybliżeniu jak $O(n^3)$.
+We wszystkich przypadkach algorytm zatrzymał się na kryterium Cauchy'ego, a znaleziony
+punkt leży w odległości rzędu $10^{-5}$ od optimum. Liczba iteracji rośnie z $n$ w przybliżeniu
+liniowo: dla Rosenbrocka od $1.45 \cdot 10^5$ ($n=100$) do $4.31 \cdot 10^5$
+($n=440$), dla Woodsa od $1.49 \cdot 10^5$ do $7.46 \cdot 10^5$. Koszt iteracji rośnie jak
+$O(n^2)$: jedna iteracja trwa około 10\,\textmu s dla $n=100$ i około 0.2\,ms dla $n=440$.
+Łączny czas rośnie więc w przybliżeniu jak $n^3$.

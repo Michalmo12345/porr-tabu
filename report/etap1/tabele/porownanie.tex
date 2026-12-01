@@ -1,0 +1,19 @@
+\begin{tabular}{llrrrrr}
+\toprule
+funkcja & $T(n,1)$ [s] & $p$ & \multicolumn{2}{c}{OpenMP} & \multicolumn{2}{c}{procesy} \\
+ & & & $T$ [s] & $S$ & $T$ [s] & $S$ \\
+\midrule
+Ext. Rosenbrock, $n=440$ & 91.5 & 1 & 92.0 & 0.99 & 84.2 & 1.09 \\
+ &  & 2 & 51.1 & 1.79 & 51.0 & 1.79 \\
+ &  & 4 & 37.9 & 2.41 & 28.1 & 3.25 \\
+ &  & 8 & 26.7 & 3.43 & 23.2 & 3.94 \\
+ &  & 16 & 70.8 & 1.29 & 584.3 & 0.16 \\
+\midrule
+Woods, $n=400$ & 118.1 & 1 & 129.1 & 0.92 & 103.8 & 1.14 \\
+ &  & 2 & 68.3 & 1.73 & 69.3 & 1.70 \\
+ &  & 4 & 51.6 & 2.29 & 50.3 & 2.35 \\
+ &  & 8 & 39.6 & 2.99 & 46.6 & 2.53 \\
+ &  & 16 & 155.1 & 0.76 & 298.0$^{*}$ & 0.40$^{*}$ \\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize $^{*}$ szacunek, nie pomiar -- zob. opis w tekście}

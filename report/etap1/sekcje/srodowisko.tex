@@ -1,21 +1,61 @@
-\section{Środowisko testowe}
+\section{Środowisko i metodyka pomiarów}
 \label{sec:srodowisko}
 
-% Wszystkie pomiary w danym etapie wykonujemy na TEJ SAMEJ maszynie,
-% inaczej przyspieszenia nie sa porownywalne. Jesli wersja wymaga innej
-% maszyny (np. GPU, klaster), opisac ja osobno w jej sekcji.
+Wszystkie wersje mierzyliśmy na tym samym laptopie:
 
-\begin{tabular}{ll}
-  Procesor        & Intel Core i7-11800H, 2.30\,GHz, 8 rdzeni / 16 wątków \\
-  System          & Ubuntu 26.04 LTS (WSL2, jądro 6.6) \\
-  Kompilator      & gcc 15.2.0, flagi \texttt{-std=gnu11 -O2} (+ \texttt{-fopenmp}) \\
-  Liczba wątków   & $p \in \{1, 2, 4, 8, 16\}$ \\
-  Rozmiary zadań  & Rosenbrock: $n \in \{100, 200, 300, 440\}$,
-                    Woods: $n \in \{100, 200, 300, 400\}$ \\
-  Powtórzenia     & 2 pomiary na konfigurację, do obliczeń brany czas minimalny \\
+\medskip
+\noindent\begin{tabular}{@{}lp{10.5cm}@{}}
+  Procesor        & Intel Core i7-11800H, 2.30\,GHz (turbo do 4.6\,GHz), 8 rdzeni fizycznych,
+                    16 wątków sprzętowych (Hyper-Threading) \\
+  Pamięć          & 32\,GB (dla WSL2 dostępne 16\,GB) \\
+  System          & Ubuntu 26.04 LTS w WSL2 (jądro 6.6) na Windows 11 \\
+  Kompilator      & gcc 15.2.0, \texttt{-std=gnu11 -O2}, dla OpenMP dodatkowo \texttt{-fopenmp} \\
+  Wykonawcy       & $p \in \{1, 2, 4, 8, 16\}$ \\
+  Rozmiary zadań  & Extended Rosenbrock: $n \in \{100, 200, 300, 440\}$ \\
+                  & Woods: $n \in \{100, 200, 300, 400\}$ \\
+  Powtórzenia     & 2 na konfigurację, w tabelach czas minimalny i maksymalny \\
+  Terminy         & wersja sekwencyjna i OpenMP: 29.11.2026, wersja procesowa: 1.12.2026 \\
 \end{tabular}
 
 \medskip
-Największe rozmiary dobrano tak, aby obliczenia sekwencyjne trwały około 2 minut.
-Mierzony jest czas samego algorytmu (\texttt{clock\_gettime(CLOCK\_MONOTONIC)}),
-bez sprawdzania poprawności wyniku.
+Instrukcja wymaga, aby obliczenia sekwencyjne trwały maksymalnie 2 minuty. Największe rozmiary
+dobraliśmy tak, aby zbliżyć się do tej granicy: sekwencyjnie 91\,s dla Rosenbrocka ($n=440$)
+i 118\,s dla Woodsa ($n=400$). Dla Woodsa jesteśmy przy samej granicy, dla Rosenbrocka
+zostawiliśmy zapas.
+
+Mierzymy czas samej funkcji \texttt{tabu\_run()} zegarem monotonicznym
+(\texttt{clock\_gettime}), bez generowania punktu startowego, tworzenia procesów i sprawdzania
+wyniku. Przyspieszenie liczymy zgodnie z definicją z wykładu, $S(n,p) = T(n,1)/T(n,p)$, gdzie
+$T(n,1)$ to czas wersji sekwencyjnej, a efektywność jako $E(n,p) = S(n,p)/p$. Do obliczenia
+$S$ i $E$ bierzemy krótszy z dwóch czasów, zarówno dla $T(n,1)$, jak i dla $T(n,p)$.
+
+Liczbę wątków OpenMP ustawialiśmy zmienną \texttt{OMP\_NUM\_THREADS}, z przypięciem wątków
+\texttt{OMP\_PROC\_BIND=close}. Liczbę procesów ustawia zmienna \texttt{PROC\_NUM}; procesów nie
+przypinaliśmy do procesorów.
+
+\paragraph{Ograniczenia pomiarów.}
+Przy interpretacji wyników trzeba wziąć pod uwagę kilka rzeczy.
+\begin{itemize}
+  \item Rozrzut między dwoma powtórzeniami tej samej konfiguracji wynosił zwykle około 5\%,
+        ale w pojedynczych przypadkach dochodził do 30--60\% dla $p \le 8$ i do ponad 100\%
+        dla $p = 16$. Dwa powtórzenia pozwalają więc na wnioski jakościowe, ale różnice
+        rzędu kilkunastu procent między wersjami mieszczą się w szumie pomiarowym.
+  \item Wersję procesową mierzyliśmy innego dnia niż sekwencyjną. Dla $p = 1$ wyszła ona
+        do 28\% szybsza od sekwencyjnej ($S$ do $1.28$), choć wykonuje te same obliczenia
+        i dodatkowo kopiuje dane. Przypuszczamy, że to głównie skutek innego stanu laptopa
+        (temperatura, tryb turbo, zasilanie). Przyspieszenia wersji procesowej są przez to
+        obarczone większą niepewnością niż przyspieszenia OpenMP.
+  \item Po wykonaniu pomiarów stwierdziliśmy, że przy \texttt{OMP\_PROC\_BIND=close} bez
+        ustawienia \texttt{OMP\_PLACES} biblioteka OpenMP przypina wątki do kolejnych
+        procesorów logicznych 0, 1, 2, \dots{} Według topologii zgłaszanej przez system
+        (\texttt{lscpu}) procesory $2c$ i $2c+1$ należą do tego samego rdzenia fizycznego $c$.
+        Wątki OpenMP dla $p \le 8$ zajmowały więc tylko $\lceil p/2 \rceil$ rdzeni fizycznych
+        (np.\ dla $p = 8$ cztery rdzenie po dwa wątki), a procesy, których nie przypinaliśmy,
+        mogły korzystać ze wszystkich rdzeni. W WSL2 procesory są wirtualne, więc nie mamy
+        pewności co do odwzorowania na rdzenie fizyczne, ale obie wersje nie działały
+        w tych samych warunkach.
+  \item Jedyny pomiar konfiguracji procesy, Woods, $n=400$, $p=16$ (1320\,s) został zakłócony
+        przez inny program obciążający wszystkie rdzenie, a drugiego powtórzenia nie wykonaliśmy.
+        Dla tej konfiguracji nie mamy więc żadnego ważnego pomiaru. W tabelach i na wykresach
+        podajemy zamiast niego wyraźnie oznaczony szacunek (rozdz.~\ref{sec:proc}).
+\end{itemize}

@@ -31,5 +31,10 @@ int check_result(const char *func, const double *x, int n,
         fprintf(stderr, "check: wynik gorszy od startu\n");
         return 0;
     }
+    double dist = check_dist_to_opt(x, n);
+    if (dist >= CHECK_DIST_TOL) {
+        fprintf(stderr, "check: ||x - x*|| = %.3g >= %.0e\n", dist, CHECK_DIST_TOL);
+        return 0;
+    }
     return 1;
 }
