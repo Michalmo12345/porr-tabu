@@ -18,7 +18,8 @@ i $p = 8$ obliczenia trwające sekwencyjnie 1.5--2 minuty zajmują od 23 do 47\,
 przyspieszeniu od $2.5$ do $3.9$. Obie wersje dają wynik identyczny z wersją sekwencyjną.
 
 Na ogół przyspieszenie rośnie z rozmiarem zadania, bo praca jednej iteracji rośnie jak $O(n^2)$, a liczba
-synchronizacji na iterację się nie zmienia. Dla $n = 100$ zysk jest niewielki, dla $n \ge 300$ wyraźny.
+synchronizacji na iterację się nie zmienia. Dla $n = 100$ zysk jest mniejszy ($S$ najwyżej $1.35$ dla OpenMP i $1.93$ dla procesów),
+dla $n \ge 300$ wyraźny.
 Ograniczeniem jest to, że iteracje Tabu Search są od siebie zależne i wykonawcy muszą się
 synchronizować w każdej z setek tysięcy iteracji. Narzut na iterację rośnie jednak razem z $n$
 (rozdz.~\ref{sec:omp}), więc oprócz samej synchronizacji istotne są też koszty zależne od ilości
