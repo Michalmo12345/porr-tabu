@@ -18,7 +18,7 @@ punktu, liczy $f$ i przywraca poprzednią wartość, a przy okazji zapisuje $w_m
 (lista tabu i kryterium aspiracji). Obie funkcje są wspólne dla wszystkich wersji.
 
 Wspólną dla wszystkich wersji pętlę główną przedstawia listing~\ref{lst:tabu-run}. Odpowiada ona
-liniom 3--20 pseudokodu (linie 5--9 wykonuje funkcja \texttt{best}); parametr \texttt{best} to funkcja przeszukująca sąsiedztwo
+liniom 1--20 pseudokodu (linie 5--9 wykonuje funkcja \texttt{best}); parametr \texttt{best} to funkcja przeszukująca sąsiedztwo
 (sekwencyjna, OpenMP albo procesowa).
 
 \lstinputlisting[firstline=68,lastline=124,firstnumber=68,label=lst:tabu-run,caption={Pętla główna wspólna dla wszystkich wersji (\texttt{common/tabu.c}).}]{../../common/tabu.c}
