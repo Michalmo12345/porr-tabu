@@ -3,8 +3,8 @@
 
 Uzycie: scripts/table.py results/omp_summary.csv report/etap1/tabele
         scripts/table.py results/seq.csv report/etap1/tabele
-Tworzy: <katalog>/<wersja>_<func>.tex – tabela T(n,p), S(n,p), E(n,p),
-        lub dla seq.csv: <katalog>/seq_<func>.tex – iteracje, czas, f, ||x - x*||.
+Tworzy: <katalog>/<wersja>_<func>.tex - tabela T(n,p), S(n,p), E(n,p),
+        lub dla seq.csv: <katalog>/seq_<func>.tex - iteracje, czas, f, ||x - x*||.
 Wersja brana jest z nazwy pliku (omp_summary.csv -> omp).
 """
 import csv

@@ -1,7 +1,7 @@
 /* Wersja OpenMP.
  *
  * Zrownoleglona jest petla po 2n sasiadach biezacego punktu (parallel for)
- * z redukcja argmin – wlasna redukcja OpenMP na parze (wartosc, indeks ruchu).
+ * z redukcja argmin - wlasna redukcja OpenMP na parze (wartosc, indeks ruchu).
  * Remisy rozstrzygane sa na korzysc mniejszego indeksu, wiec wynik jest
  * identyczny dla kazdej liczby watkow i zgodny z wersja sekwencyjna.
  *
@@ -94,7 +94,7 @@ int main(int argc, char **argv)
     int ok = check_result(fname, x, n, r.f_best, r.f_start);
 
     if (verify) {
-        /* porownanie z wersja sekwencyjna – wynik musi byc identyczny */
+        /* porownanie z wersja sekwencyjna - wynik musi byc identyczny */
         double *xs = malloc(sizeof(double) * n);
         tabu_start_point(fname, xs, n);
         tabu_result rs = tabu_run(f, &p, xs, tabu_best_seq);

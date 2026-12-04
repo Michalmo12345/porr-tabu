@@ -6,7 +6,7 @@
  * Sasiedztwo punktu x: 2n ruchow, ruch m zmienia wspolrzedna d = m/2
  * o -step[d] (m parzyste) lub +step[d] (m nieparzyste).
  * W kazdej iteracji wykonywany jest najlepszy dopuszczalny ruch (nawet jesli
- * pogarsza f – to pozwala wychodzic z minimow lokalnych).
+ * pogarsza f - to pozwala wychodzic z minimow lokalnych).
  * Po wykonaniu ruchu m ruch odwrotny (m^1) jest tabu przez `tenure` iteracji.
  * Kryterium aspiracji: ruch tabu dozwolony, jesli daje wynik lepszy od
  * dotychczas najlepszego.

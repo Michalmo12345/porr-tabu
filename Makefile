@@ -26,7 +26,7 @@ $(BIN)/tabu_omp: omp/main.c $(COMMON) $(HDRS) | $(BIN)
 	$(CC) $(CFLAGS) -fopenmp -o $@ omp/main.c $(COMMON) $(LDLIBS)
 
 $(BIN)/tabu_proc: proc/main.c $(COMMON) $(HDRS) | $(BIN)
-	$(CC) $(CFLAGS) -pthread -o $@ proc/main.c $(COMMON) $(LDLIBS)
+	$(CC) $(CFLAGS) -o $@ proc/main.c $(COMMON) $(LDLIBS)
 
 $(BIN)/tabu_mpi: mpi/main.c $(COMMON) $(HDRS) | $(BIN)
 	$(MPICC) $(CFLAGS) -o $@ mpi/main.c $(COMMON) $(LDLIBS)
@@ -42,7 +42,7 @@ clean:
 	rm -f *.o */*.o
 
 # --- Sprawozdania -----------------------------------------------------------
-# make report1 / make report2 – wykresy + tabele z results/*.csv, potem PDF.
+# make report1 / make report2 - wykresy + tabele z results/*.csv, potem PDF.
 # Python musi miec matplotlib, np.: make report1 PY="uv run -q --with matplotlib python"
 PY ?= python3
 VERSIONS_report1 = omp proc
